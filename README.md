@@ -1,16 +1,8 @@
 # Homelab Docs
 
-An interactive map of my homelab: network, power, servers and storage, with failure simulations.
+How my homelab is built, on one page: https://docs.leox.me
 
-**Live:** https://docs.leox.me
+One static HTML file, no JavaScript, no build step. Served by GitHub Pages behind Cloudflare.
 
-Flows and pulses are illustrative, not live data.
-
-## Run locally
-
-Open `index.html` in a browser.
-
-## Edit
-
-- `js/data-topology.js` — devices and cables
-- `js/data-model.js` — workloads, VLANs and failure scenarios
+The previous interactive map, which showed a planned architecture, is kept at the
+[`interactive-map`](https://github.com/Leox1024/homelab-docs/tree/interactive-map) tag.

@@ -2,117 +2,133 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>Homelab Docs · interactive infrastructure map</title>
-  <meta name="description" content="Interactive map of a homelab infrastructure: network, power, compute, storage and failure simulations.">
-  <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#070b14">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Homelab — leox</title>
+  <meta name="description" content="How my homelab is built: Proxmox VE cluster, network, storage, backups and encryption.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="canonical" href="https://docs.leox.me/">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css?v=22">
-  <link rel="stylesheet" href="css/map.css?v=22">
+
+  <style>
+    :root{--fg:#111; --muted:#555; --line:#e0e0e0; --bg:#f4f4f4}
+    @media (prefers-color-scheme:dark){
+      :root{--fg:#e4e4e4; --muted:#9a9a9a; --line:#2c2c2c; --bg:#121212}
+    }
+
+    body{
+      margin:0; padding:48px 24px; background:var(--bg); color:var(--fg);
+      font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      font-size:16px; line-height:1.6;
+    }
+    main{max-width:760px; margin:0 auto}
+    p, li{text-wrap:pretty}
+
+    a{color:inherit; text-underline-offset:2px}
+    a:hover{text-decoration-thickness:2px}
+    a:focus-visible{outline:2px solid var(--fg); outline-offset:2px}
+
+    h1{font-size:28px; line-height:1.3; margin:0}
+    header p{margin:8px 0 0}
+    section{margin-top:40px}
+    h2{font-size:18px; margin:0 0 12px; padding-bottom:4px; border-bottom:1px solid var(--line)}
+    .sub{color:var(--muted)}
+
+    pre{margin:0; font:inherit; font-size:14px; line-height:1.35; overflow-x:auto}
+
+    dl{margin:0; display:grid; grid-template-columns:9ch 1fr; gap:8px 2ch}
+    dt{font-weight:600}
+    dd{margin:0; color:var(--muted)}
+
+    ul{margin:4px 0 0; padding-left:2ch; list-style:"- "; color:var(--muted)}
+    li{margin:4px 0}
+
+    footer{margin-top:48px; padding-top:16px; border-top:1px solid var(--line); color:var(--muted); font-size:14px}
+
+    @media (max-width:500px){
+      body{padding:24px 16px}
+      h1{font-size:24px}
+      pre{font-size:12px}
+      dl{grid-template-columns:1fr; gap:0}
+      dd{margin-bottom:12px}
+    }
+  </style>
 </head>
+
 <body>
-  <a class="skip" href="#map">Skip to diagram</a>
+  <main>
 
-  <main id="stage">
-    <svg id="map" tabindex="0" role="application" aria-label="Interactive infrastructure diagram. Tab moves between components, Enter opens details, arrow keys pan, plus and minus zoom."></svg>
+    <header>
+      <h1>Homelab</h1>
+      <p class="sub">Three servers, one firewall, one switch: how it is built, on one page.</p>
+      <p>
+        <a href="https://leox.me">leox.me</a> ·
+        <a href="https://github.com/Leox1024/homelab-ansible-ops">playbooks</a> ·
+        <a href="https://status.leox.me">status</a>
+      </p>
+    </header>
+
+    <section id="map">
+      <h2>Map</h2>
+<pre role="img" aria-label="Starlink and a fixed wireless line reach the OPNsense firewall. The firewall connects to the Brocade switch, and the switch to the three Proxmox nodes pve01, pve02 and pve03.">
+  Starlink         FWA
+      └──────┬──────┘
+          OPNsense
+             │
+       Brocade switch
+      ┌──────┼──────┐
+    pve01  pve02  pve03
+</pre>
+    </section>
+
+    <section id="compute">
+      <h2>Compute</h2>
+      <dl>
+        <dt>pve01</dt><dd>HPE ML110 Gen10, Xeon Silver 4110. General services, management and Proxmox Backup Server.</dd>
+        <dt>pve02</dt><dd>Dell Precision 3440, Core i3-10105. TrueNAS, with six disks in an external enclosure.</dd>
+        <dt>pve03</dt><dd>HPE DL20 Gen10, Xeon E-2224. Critical VMs, in high availability with pve01.</dd>
+      </dl>
+    </section>
+
+    <section id="network">
+      <h2>Network</h2>
+      <ul>
+        <li>Two Internet lines that back each other up; each VLAN has its preferred one</li>
+        <li>OPNsense routes and filters between VLANs, and encrypts DNS queries to the Internet</li>
+        <li>No inbound ports: web services go out through Cloudflare Tunnel, remote access through Tailscale</li>
+      </ul>
+    </section>
+
+    <section id="data">
+      <h2>Data</h2>
+      <ul>
+        <li>VMs are backed up daily to Proxmox Backup Server, critical ones every 4 hours</li>
+        <li>A full weekly copy goes to a separate NAS</li>
+        <li>Critical VMs are replicated between nodes every 5 minutes</li>
+        <li>Firewall and switch configurations are saved every night</li>
+      </ul>
+    </section>
+
+    <section id="encryption">
+      <h2>Encryption</h2>
+      <ul>
+        <li>Sensitive VMs have a LUKS2 disk, so their backups and replicas are encrypted too</li>
+        <li>They unlock at boot through three Tang servers, one per node; no key is stored in the VM</li>
+      </ul>
+    </section>
+
+    <section id="operations">
+      <h2>Operations</h2>
+      <ul>
+        <li>Ansible playbooks run from Semaphore: new VMs, new VLANs, maintenance</li>
+        <li>Checkmk watches from inside, Gatus from a VPS outside</li>
+        <li>On a power cut, VMs shut down in stages as the UPS battery drains</li>
+      </ul>
+    </section>
+
+    <footer>
+      Updated Dec 2026 · <a href="https://github.com/Leox1024/homelab-docs">source</a>
+    </footer>
+
   </main>
-
-  <header class="hud-top">
-    <div class="brand glass">
-      <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-        <rect x="3" y="3" width="26" height="26" rx="8" class="logo-bg"/>
-        <path d="M10 11h12M10 16h12M10 21h12" class="logo-line"/>
-        <circle cx="13" cy="11" r="1.7" class="logo-dot a"/><circle cx="19" cy="16" r="1.7" class="logo-dot b"/><circle cx="15" cy="21" r="1.7" class="logo-dot c"/>
-      </svg>
-      <div class="brand-text">
-        <h1 class="brand-name">Homelab Docs</h1>
-        <div class="brand-meta"><span class="brand-note">Illustrative flows</span></div>
-      </div>
-    </div>
-
-    <div class="modes glass" role="radiogroup" aria-label="View">
-      <button role="radio" data-mode-btn="network" aria-checked="false" title="Network (1)"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2"/><circle cx="5" cy="19" r="2"/><circle cx="19" cy="19" r="2"/><path d="M12 7v5M12 12l-6 5.5M12 12l6 5.5"/></svg><span>Network</span></button>
-      <button role="radio" data-mode-btn="power" aria-checked="false" title="Power (2)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg><span>Power</span></button>
-      <button role="radio" data-mode-btn="full" aria-checked="true" title="Full (3)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/></svg><span>Full</span></button>
-    </div>
-
-    <div class="tools glass">
-      <button id="btn-layers" class="tool" aria-haspopup="dialog" aria-expanded="false" aria-label="Layers" title="Layers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg><span class="count" hidden></span></button>
-      <button id="btn-about" class="tool" aria-label="About this map" title="About this map"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg></button>
-      <button id="btn-reset" class="tool" aria-label="Reset view" title="Reset view"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v5h5"/></svg></button>
-    </div>
-
-    <div id="pop-layers" class="popover glass" hidden role="dialog" aria-label="Layers"></div>
-  </header>
-
-  <div id="overlay-chip" class="overlay-chip glass" hidden><span></span><button aria-label="Clear highlight"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
-
-  <section id="scenario-card" class="scenario-card glass" hidden aria-live="polite"></section>
-
-  <aside id="panel" class="panel glass" hidden aria-label="Component details">
-    <button id="panel-close" class="icon-btn panel-close" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-    <div id="panel-body" class="panel-body"></div>
-  </aside>
-
-  <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
-
-  <nav id="dock" class="dock glass" aria-label="Failure simulations">
-    <span class="dock-label">Simulate failure</span>
-    <div class="dock-items"></div>
-  </nav>
-
-  <section id="legend" class="legend">
-    <button id="legend-toggle" class="legend-toggle glass" aria-expanded="false" aria-controls="legend-body"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h4M4 12h4M4 17h4M11 7h9M11 12h9M11 17h9"/></svg><span>Legend</span></button>
-    <div id="legend-body" class="legend-body glass">
-      <div class="lg-col">
-        <div class="lg-title">Links</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-wan"/></svg>WAN</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-lan"/></svg>LAN · VLAN trunk</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-stack"/></svg>Stacking</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-ha"/></svg>HA sync</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-storage"/></svg>Storage</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-tunnel"/></svg>Outbound tunnel</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-backup"/></svg>Backup · replica</div>
-        <div class="lg-row"><svg viewBox="0 0 40 10"><line x1="2" y1="5" x2="38" y2="5" class="lg-power"/></svg>Power</div>
-      </div>
-      <div class="lg-col">
-        <div class="lg-title">State</div>
-        <div class="lg-row"><span class="lg-dot ok"></span>Active · MASTER</div>
-        <div class="lg-row"><span class="lg-dot idle"></span>Standby · BACKUP</div>
-        <div class="lg-row"><span class="lg-dot warn"></span>Degraded</div>
-        <div class="lg-row"><span class="lg-dot bad"></span>Failed · off</div>
-        <div class="lg-row"><span class="lg-dot power"></span>On battery</div>
-        <p class="lg-note">Pulses and LEDs are illustrative. No live telemetry is connected.</p>
-      </div>
-    </div>
-  </section>
-
-  <div class="zoom glass" role="group" aria-label="Zoom">
-    <button id="zoom-in" aria-label="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v12M6 12h12"/></svg></button>
-    <button id="zoom-out" aria-label="Zoom out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
-    <button id="zoom-fit" aria-label="Fit to screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-  </div>
-
-  <div id="demo-invite" class="demo-invite glass" hidden role="status">
-    <span class="pulse-dot" aria-hidden="true"></span>
-    <div class="di-text"><strong></strong><small>Playing a short simulation in <b class="di-count">6</b>s</small></div>
-    <button class="btn danger" data-demo-play>Show me</button>
-    <button class="icon-btn" data-demo-close aria-label="Dismiss"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  </div>
-
-  <div id="hint" class="hint" role="note">Drag to pan · scroll or pinch to zoom · click any device to inspect it or make it fail</div>
-
-  <noscript><p class="noscript">This interactive map requires JavaScript.</p></noscript>
-
-  <script src="js/data-topology.js?v=22"></script>
-  <script src="js/data-model.js?v=22"></script>
-  <script src="js/engine.js?v=22"></script>
-  <script src="js/render-server.js?v=22"></script>
-  <script src="js/render.js?v=22"></script>
-  <script src="js/view.js?v=22"></script>
-  <script src="js/flows.js?v=22"></script>
-  <script src="js/ui.js?v=22"></script>
-  <script src="js/app.js?v=22"></script>
 </body>
 </html>
